@@ -70,36 +70,45 @@ def busqueda_binaria_waypoint(waypoints_ordenados: list[dict], nombre_objetivo: 
     return None
 
 
-def calcular_equivalente_dimension(waypoint: dict) -> dict:
-    """
-    Calcula la coordenada equivalente entre Nether y Overworld:
-    - 1 bloque en el Nether = 8 bloques en el Overworld.
-      Por lo tanto, de Nether a Overworld: X * 8 y Z * 8.
-      De Overworld a Nether: X / 8 y Z / 8.
-    La altura Y se conserva como referencia vertical.
-    """
-    dimension = waypoint.get("dimension", "Nether").strip().lower()
+
+def calcular_equivalente_dimension(waypoint):
     x = waypoint["x"]
     y = waypoint["y"]
     z = waypoint["z"]
+    dimension = waypoint["dimension"].lower()
 
     if dimension == "nether":
         return {
             "dimension_equivalente": "Overworld",
             "x": x * 8,
             "y": y,
-            "z": z * 8,
+            "z": z * 8
         }
 
-    return {
-        "dimension_equivalente": "Nether",
-        "x": round(x / 8, 2),
-        "y": y,
-        "z": round(z / 8, 2),
-    }
+    elif dimension == "overworld":
+        return {
+            "dimension_equivalente": "Nether",
+            "x": x / 8,
+            "y": y,
+            "z": z / 8
+        }
+
+    else:
+        return {
+            "dimension_equivalente": "Dimensión desconocida",
+            "x": x,
+            "y": y,
+            "z": z
+        }
 
 
 def cargar_json_lista(ruta_archivo: str) -> list[dict]:
     """Lee un archivo JSON que contiene una lista de diccionarios."""
     with open(ruta_archivo, "r", encoding="utf-8") as archivo:
         return json.load(archivo)
+
+    
+def guardar_json_lista(ruta_archivo: str, datos: list[dict]) -> None:
+    """Guarda una lista de diccionarios en un archivo JSON."""
+    with open(ruta_archivo, "w", encoding="utf-8") as archivo:
+        json.dump(datos, archivo, indent=4, ensure_ascii=False)

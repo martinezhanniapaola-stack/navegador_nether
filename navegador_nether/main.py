@@ -4,8 +4,10 @@ from busqueda_orden import (
     busqueda_binaria_waypoint,
     calcular_equivalente_dimension,
     cargar_json_lista,
+    guardar_json_lista,
     quicksort_diccionarios,
 )
+
 from cola_trafico import ColaTraficoTunel
 from grafo_nether import GrafoNether
 from heap_seguridad import AsistenteSeguridadHeap, calcular_peligro
@@ -22,47 +24,155 @@ def mostrar_menu() -> None:
     print("4. Consultar ruta más segura (Min-Heap)")
     print("5. Control de tráfico en túneles (Cola FIFO)")
     print("6. Ver ranking de rutas por distancia (QuickSort)")
+    print("7. Actualizar coordenadas de un waypoint")
     print("0. Salir")
 
 
 def opcion_buscar_waypoint(waypoints: list[dict]) -> None:
     """
-    Opción 1: Ordena los waypoints alfabéticamente con QuickSort, busca el solicitado
-    con Búsqueda Binaria y muestra coordenadas en su dimensión y su equivalente (x8 / /8).
+    Opción 1: Muestra una lista de waypoints ordenados con QuickSort.
+    Permite seleccionar uno por número y encontrarlo con Búsqueda Binaria.
     """
+
     if not waypoints:
         print("El directorio de waypoints está vacío.")
         return
 
+    # Ordenamos los waypoints alfabéticamente.
     waypoints_ordenados = quicksort_diccionarios(waypoints, clave="nombre")
-    nombre = input("Ingresa el nombre del waypoint a buscar: ").strip()
 
-    encontrado = busqueda_binaria_waypoint(waypoints_ordenados, nombre)
-    if not encontrado:
-        print(f"[!] No se encontró ningún waypoint llamado '{nombre}'.")
+    print("\n========== WAYPOINTS DISPONIBLES ==========")
+
+    # Mostramos todos los nombres con un número.
+    for i, waypoint in enumerate(waypoints_ordenados, start=1):
+        print(f"{i}. {waypoint['nombre']}")
+
+    print("0. Volver al menú")
+
+    # Pedimos que el usuario seleccione un número.
+    try:
+        opcion = int(input("\nSelecciona un waypoint (número): "))
+    except ValueError:
+        print("[!] Debes ingresar un número válido.")
         return
 
+    # Si selecciona 0, regresa al menú principal.
+    if opcion == 0:
+        return
+
+    # Comprobamos que el número esté dentro del rango.
+    if opcion < 1 or opcion > len(waypoints_ordenados):
+        print("[!] Opción no válida.")
+        return
+
+    # Obtenemos el nombre correspondiente al número seleccionado.
+    nombre = waypoints_ordenados[opcion - 1]["nombre"]
+
+    # Buscamos el waypoint utilizando Búsqueda Binaria.
+    encontrado = busqueda_binaria_waypoint(waypoints_ordenados, nombre)
+
+    if not encontrado:
+        print("[!] No se encontró el waypoint.")
+        return
+
+    # Calculamos las coordenadas equivalentes.
     equiv = calcular_equivalente_dimension(encontrado)
+
     print(f"\n[OK] Waypoint encontrado: {encontrado['nombre']}")
+
     print(
         f"     Coordenadas ({encontrado['dimension']}): "
         f"X={encontrado['x']}, Y={encontrado['y']}, Z={encontrado['z']}"
     )
+
     print(
         f"     Equivalente ({equiv['dimension_equivalente']}): "
         f"X={equiv['x']}, Y={equiv['y']}, Z={equiv['z']}"
     )
 
 
+def opcion_actualizar_waypoint(waypoints, ruta_json):
+    print("\n--- Actualizar coordenadas ---")
+
+    if not waypoints:
+        print("[!] No hay waypoints registrados.")
+        return
+
+    for i, w in enumerate(waypoints, 1):
+        print(f"{i}. {w['nombre']}")
+
+    try:
+        opcion = int(input("Selecciona un waypoint: "))
+
+        if opcion < 1 or opcion > len(waypoints):
+            print("[!] Opción no válida.")
+            return
+
+        # Primero validamos todas las coordenadas.
+        nueva_x = int(input("Nueva X: "))
+        nueva_y = int(input("Nueva Y: "))
+        nueva_z = int(input("Nueva Z: "))
+
+        # Solo modificamos cuando las tres entradas son válidas.
+        w = waypoints[opcion - 1]
+        w["x"] = nueva_x
+        w["y"] = nueva_y
+        w["z"] = nueva_z
+
+        guardar_json_lista(ruta_json, waypoints)
+        print("[OK] Coordenadas guardadas correctamente.")
+
+    except ValueError:
+        print("[!] Debes ingresar números enteros. No se modificaron las coordenadas.")
+
+
+
 def opcion_ruta_bfs(grafo: GrafoNether) -> None:
     """
-    Opción 2: Calcula el camino con menor cantidad de transbordos usando BFS con niveles
-    y muestra tanto la secuencia de estaciones como el número de túneles a atravesar.
+    Opción 2: Calcula el camino con menor cantidad de transbordos usando BFS.
+    El usuario selecciona el origen y destino mediante un menú.
     """
-    origen = input("Estación/portal de ORIGEN: ").strip()
-    destino = input("Estación/portal de DESTINO: ").strip()
+
+    waypoints = cargar_json_lista(str(Path(__file__).resolve().parent / "waypoints.json"))
+
+    if not waypoints:
+        print("[!] No hay waypoints disponibles.")
+        return
+
+    def seleccionar_portal(mensaje):
+        print(f"\n--- {mensaje} ---")
+
+        for i, waypoint in enumerate(waypoints, start=1):
+            print(f"{i}. {waypoint['nombre']}")
+
+        print("0. Cancelar")
+
+        try:
+            seleccion = int(input("\nSelecciona un portal (número): "))
+
+            if seleccion == 0:
+                return None
+
+            if seleccion < 1 or seleccion > len(waypoints):
+                print("[!] Selección no válida.")
+                return None
+
+            return waypoints[seleccion - 1]["nombre"]
+
+        except ValueError:
+            print("[!] Debes introducir un número.")
+            return None
+
+    origen = seleccionar_portal("PORTAL DE ORIGEN")
+    if origen is None:
+        return
+
+    destino = seleccionar_portal("PORTAL DE DESTINO")
+    if destino is None:
+        return
 
     camino, tuneles, _ = grafo.bfs_camino_mas_corto(origen, destino)
+
     if camino is None:
         print(f"[!] No existe ruta conectada entre '{origen}' y '{destino}'.")
         return
@@ -71,100 +181,126 @@ def opcion_ruta_bfs(grafo: GrafoNether) -> None:
     print("     " + " -> ".join(camino))
 
 
-def opcion_auditoria_bfs(grafo: GrafoNether) -> None:
-    """
-    Opción 3: Ejecuta un BFS completo desde el núcleo (por defecto 'hub_central')
-    para listar qué estaciones están conectadas y cuáles quedaron aisladas.
-    """
-    nucleo = input("Estación núcleo para auditar (Enter para 'hub_central'): ").strip()
+
+def opcion_auditoria_bfs(grafo):
+    print("\n--- Auditoría de conectividad (BFS) ---")
+
+    nucleo = input(
+        "Estación núcleo para auditar (Enter para 'hub_central'): "
+    ).strip().lower()
+
     if not nucleo:
         nucleo = "hub_central"
 
+    # Validar que la estación exista en el grafo.
+    if nucleo not in grafo.adyacencia:
+        print(f"[!] La estación '{nucleo}' no existe en la red.")
+        print("[INFO] No se realizó la auditoría.")
+        return
+
     resultado = grafo.bfs_auditoria_conectividad(nucleo)
+
     conectados = resultado["conectados"]
     aislados = resultado["aislados"]
 
-    print(f"\n--- Auditoría de conectividad desde '{nucleo}' ---")
-    print(f"Estaciones CONECTADAS ({len(conectados)}):")
-    print("  " + (", ".join(conectados) if conectados else "Ninguna"))
+    print(f"\nEstación núcleo: {nucleo}")
+    print(f"\nEstaciones conectadas ({len(conectados)}):")
 
-    print(f"\nEstaciones AISLADAS / DESCONECTADAS ({len(aislados)}):")
-    print("  " + (", ".join(aislados) if aislados else "Ninguna"))
+    for estacion in conectados:
+        print(f"  - {estacion}")
+
+    print(f"\nEstaciones aisladas ({len(aislados)}):")
+
+    if aislados:
+        for estacion in aislados:
+            print(f"  - {estacion}")
+    else:
+        print("  Ninguna estación aislada.")
 
 
-def opcion_min_heap(heap_seguridad: AsistenteSeguridadHeap) -> None:
-    """
-    Opción 4: Permite registrar nuevas rutas calculando su peligro, ver la ruta
-    más segura en el tope o extraer la de menor peligro con heapq.heappop().
-    """
+def opcion_min_heap(heap_seguridad, rutas_json, ruta_json):
+    """Administra las rutas usando un Min-Heap y guarda los cambios en JSON."""
+
     print("\n--- Asistente de Seguridad (Min-Heap) ---")
-    print("a) Registrar nueva ruta")
-    print("b) Extraer ruta más segura (menor nivel de peligro)")
-    print("c) Consultar ruta más segura actual (sin extraer)")
+    print("a) Registrar ruta")
+    print("b) Extraer ruta más segura")
+    print("c) Consultar ruta más segura")
+
     accion = input("Elige una acción (a/b/c): ").strip().lower()
 
     if accion == "a":
         nombre = input("Nombre de la ruta: ").strip()
-        try:
-            distancia = int(input("Distancia total en bloques: ").strip())
-        except ValueError:
-            print("[!] La distancia debe ser un número entero.")
+
+        if not nombre or any(r["nombre_ruta"] == nombre for r in rutas_json):
+            print("[!] Nombre vacío o ruta ya existente.")
             return
 
-        print("Riesgos base: deltas_basalto (+5), puente_sobre_lava (+4), tunel_cubierto (+1)")
-        raw_riesgos = input("Riesgos separados por coma: ").strip()
-        riesgos = [r.strip() for r in raw_riesgos.split(",") if r.strip()]
+        try:
+            distancia = int(input("Distancia en bloques: "))
+            if distancia <= 0:
+                print("[!] La distancia debe ser mayor que cero.")
+                return
+        except ValueError:
+            print("[!] Ingresa un número válido.")
+            return
 
-        peligro_total = calcular_peligro(riesgos)
-        heap_seguridad.registrar_ruta(nombre, peligro_total, distancia)
-        print(
-            f"[OK] Ruta '{nombre}' registrada | Peligro: {peligro_total} | Distancia: {distancia} bloques."
-        )
+        riesgos = [r.strip() for r in input("Riesgos separados por coma: ").split(",") if r.strip()]
+        peligro = calcular_peligro(riesgos)
+
+        rutas_json.append({
+            "nombre_ruta": nombre,
+            "distancia_bloques": distancia,
+            "riesgos": riesgos
+        })
+
+        guardar_json_lista(ruta_json, rutas_json)
+        heap_seguridad.registrar_ruta(nombre, peligro, distancia)
+        print(f"[OK] Ruta '{nombre}' guardada. Peligro: {peligro}.")
 
     elif accion == "b":
-        extraida = heap_seguridad.extraer_ruta_mas_segura()
-        if extraida is None:
-            print("[!] No hay rutas registradas en el montículo.")
+        ruta = heap_seguridad.extraer_ruta_mas_segura()
+
+        if ruta is None:
+            print("[!] No hay rutas registradas.")
             return
-        peligro, nombre, distancia = extraida
-        print(
-            f"[OK] Ruta más segura EXTRAÍDA: '{nombre}' "
-            f"(Nivel de peligro: {peligro}, Distancia: {distancia} bloques)"
-        )
+
+        peligro, nombre, distancia = ruta
+        rutas_json[:] = [r for r in rutas_json if r["nombre_ruta"] != nombre]
+        guardar_json_lista(ruta_json, rutas_json)
+        print(f"[OK] Ruta '{nombre}' extraída y eliminada del JSON.")
 
     elif accion == "c":
-        tope = heap_seguridad.ver_ruta_mas_segura()
-        if tope is None:
-            print("[!] No hay rutas registradas en el montículo.")
-            return
-        peligro, nombre, distancia = tope
-        print(
-            f"[INFO] Ruta más segura en la raíz: '{nombre}' "
-            f"(Nivel de peligro: {peligro}, Distancia: {distancia} bloques)"
-        )
+        ruta = heap_seguridad.ver_ruta_mas_segura()
+
+        if ruta:
+            print(f"[INFO] Ruta más segura: {ruta[1]} | Peligro: {ruta[0]}")
+        else:
+            print("[!] No hay rutas registradas.")
 
     else:
         print("[!] Acción no válida.")
 
 
-def opcion_cola_trafico(cola: ColaTraficoTunel) -> None:
-    """
-    Opción 5: Simula el control FIFO de jugadores/vagonetas esperando para cruzar
-    un túnel estrecho.
-    """
+def opcion_cola_trafico(cola: ColaTraficoTunel, ruta_json: str) -> None:
+    """Administra el tráfico de túneles mediante una cola FIFO."""
+
     print("\n--- Control de Tráfico de Vagonetas (Cola FIFO) ---")
     print("a) Agregar solicitud a la cola (enqueue)")
     print("b) Ver quién está al frente (frente)")
     print("c) Despachar siguiente turno (dequeue)")
     print("d) Mostrar toda la cola")
+
     accion = input("Elige una acción (a/b/c/d): ").strip().lower()
 
     if accion == "a":
         solicitud = input("Nombre del jugador o vagoneta: ").strip()
+
         if not solicitud:
             print("[!] Debes ingresar un nombre válido.")
             return
+
         cola.enqueue(solicitud)
+        cola.guardar_en_json(ruta_json)
         print(f"[OK] '{solicitud}' entró al final de la cola.")
 
     elif accion == "b":
@@ -173,14 +309,16 @@ def opcion_cola_trafico(cola: ColaTraficoTunel) -> None:
 
     elif accion == "c":
         despachado = cola.dequeue()
-        print(
-            f"[OK] Despachado para cruzar el túnel: {despachado}"
-            if despachado
-            else "[INFO] No hay turnos pendientes para despachar."
-        )
+
+        if despachado:
+            cola.guardar_en_json(ruta_json)
+            print(f"[OK] Despachado para cruzar el túnel: {despachado}")
+        else:
+            print("[INFO] No hay turnos pendientes para despachar.")
 
     elif accion == "d":
         elementos = cola.obtener_todos()
+
         if not elementos:
             print("[INFO] Cola vacía.")
         else:
@@ -210,8 +348,7 @@ def opcion_ranking_rutas(rutas: list[dict]) -> None:
 
 
 def main() -> None:
-    """Punto de entrada del programa: resuelve la carpeta del script, carga los JSON e inicia el menú."""
-    # Toma siempre el directorio donde vive este main.py, sin importar desde dónde se ejecute.
+    """Punto de entrada del programa: carga los JSON e inicia el menú."""
     base_dir = Path(__file__).resolve().parent
 
     grafo = GrafoNether.desde_json(str(base_dir / "red_nether.json"))
@@ -222,6 +359,7 @@ def main() -> None:
     heap_seguridad.cargar_desde_json(str(base_dir / "rutas_peligro.json"))
 
     cola_trafico = ColaTraficoTunel()
+    cola_trafico.cargar_desde_json(str(base_dir / "cola_trafico.json"))
 
     while True:
         mostrar_menu()
@@ -234,11 +372,23 @@ def main() -> None:
         elif opcion == "3":
             opcion_auditoria_bfs(grafo)
         elif opcion == "4":
-            opcion_min_heap(heap_seguridad)
+            opcion_min_heap(
+                heap_seguridad,
+                rutas_json,
+                str(base_dir / "rutas_peligro.json")
+            )
         elif opcion == "5":
-            opcion_cola_trafico(cola_trafico)
+            opcion_cola_trafico(
+                cola_trafico,
+                str(base_dir / "cola_trafico.json")
+            )
         elif opcion == "6":
             opcion_ranking_rutas(rutas_json)
+        elif opcion == "7":
+            opcion_actualizar_waypoint(
+                waypoints,
+                str(base_dir / "waypoints.json")
+            )
         elif opcion == "0":
             print("Saliendo del sistema. ¡Buen viaje por el Nether!")
             break
