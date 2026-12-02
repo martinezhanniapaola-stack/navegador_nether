@@ -40,11 +40,6 @@
         ]
     },
     {
-        "nombre_ruta": "hub central hacia bioma basalto",
-        "distancia_bloques": 300,
-        "riesgos": []
-    },
-    {
         "nombre_ruta": "tunel_prueba50",
         "distancia_bloques": 50,
         "riesgos": [
@@ -59,4 +54,5 @@
             "caida"
         ]
     }
+   
 ]

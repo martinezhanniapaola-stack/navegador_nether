@@ -361,6 +361,9 @@ def opcion_cola_trafico(cola: ColaTraficoTunel, ruta_json: str) -> None:
 
     accion = input("Elige una acción (a/b/c/d/e): ").strip().lower()
 
+    # Recargar la cola para obtener los datos actualizados del JSON.
+    cola.recargar()
+
     # Salir del control de tráfico.
     if accion == "e":
         print("[INFO] Regresando al menú principal...")
@@ -439,51 +442,77 @@ def opcion_ranking_rutas(rutas: list[dict]) -> None:
         )
 
 
+
 def main() -> None:
-    """Punto de entrada del programa: carga los JSON e inicia el menú."""
+    """Punto de entrada: actualiza los JSON antes de cada operación."""
+
     base_dir = Path(__file__).resolve().parent
-
-    grafo = GrafoNether.desde_json(str(base_dir / "red_nether.json"))
-    waypoints = cargar_json_lista(str(base_dir / "waypoints.json"))
-    rutas_json = cargar_json_lista(str(base_dir / "rutas_peligro.json"))
-
-    heap_seguridad = AsistenteSeguridadHeap()
-    heap_seguridad.cargar_desde_json(str(base_dir / "rutas_peligro.json"))
-
-    cola_trafico = ColaTraficoTunel()
-    cola_trafico.cargar_desde_json(str(base_dir / "cola_trafico.json"))
 
     while True:
         mostrar_menu()
         opcion = input("Selecciona una opción: ").strip()
 
+        if opcion == "0":
+            print("Saliendo del sistema. ¡Buen viaje por el Nether!")
+            break
+
+        # Recargar los archivos JSON antes de ejecutar cada opción.
+        grafo = GrafoNether.desde_json(
+            str(base_dir / "red_nether.json")
+        )
+
+        waypoints = cargar_json_lista(
+            str(base_dir / "waypoints.json")
+        )
+
+        rutas_json = cargar_json_lista(
+            str(base_dir / "rutas_peligro.json")
+        )
+
+        # Actualizar Min-Heap.
+        heap_seguridad = AsistenteSeguridadHeap()
+        heap_seguridad.cargar_desde_json(
+            str(base_dir / "rutas_peligro.json")
+        )
+
+        # Actualizar Cola FIFO.
+        cola_trafico = ColaTraficoTunel()
+        cola_trafico.cargar_desde_json(
+            str(base_dir / "cola_trafico.json")
+        )
+
+        # Ejecutar la opción seleccionada.
         if opcion == "1":
             opcion_buscar_waypoint(waypoints)
+
         elif opcion == "2":
             opcion_ruta_bfs(grafo)
+
         elif opcion == "3":
             opcion_auditoria_bfs(grafo)
+
         elif opcion == "4":
             opcion_min_heap(
                 heap_seguridad,
                 rutas_json,
                 str(base_dir / "rutas_peligro.json")
             )
+
         elif opcion == "5":
             opcion_cola_trafico(
                 cola_trafico,
                 str(base_dir / "cola_trafico.json")
             )
+
         elif opcion == "6":
             opcion_ranking_rutas(rutas_json)
+
         elif opcion == "7":
             opcion_actualizar_waypoint(
                 waypoints,
                 str(base_dir / "waypoints.json")
             )
-        elif opcion == "0":
-            print("Saliendo del sistema. ¡Buen viaje por el Nether!")
-            break
+
         else:
             print("[!] Opción no válida. Intenta nuevamente.")
 
