@@ -91,6 +91,7 @@ def opcion_buscar_waypoint(waypoints: list[dict]) -> None:
     )
 
 
+
 def opcion_actualizar_waypoint(waypoints, ruta_json):
     print("\n--- Actualizar coordenadas ---")
 
@@ -101,19 +102,39 @@ def opcion_actualizar_waypoint(waypoints, ruta_json):
     for i, w in enumerate(waypoints, 1):
         print(f"{i}. {w['nombre']}")
 
+    print("0. Volver al menú")
+
     try:
-        opcion = int(input("Selecciona un waypoint: "))
+        opcion = int(input("\nSelecciona un waypoint: "))
+
+        if opcion == 0:
+            print("[!] Regresando al menú principal...")
+            return
 
         if opcion < 1 or opcion > len(waypoints):
             print("[!] Opción no válida.")
             return
 
-        # Primero validamos todas las coordenadas.
-        nueva_x = int(input("Nueva X: "))
-        nueva_y = int(input("Nueva Y: "))
-        nueva_z = int(input("Nueva Z: "))
+        # Solicitamos las coordenadas.
+        entrada_x = input("Nueva X (o escribe cancelar): ")
+        if entrada_x.lower() == "cancelar":
+            print("[!] Actualización cancelada.")
+            return
+        nueva_x = int(entrada_x)
 
-        # Solo modificamos cuando las tres entradas son válidas.
+        entrada_y = input("Nueva Y (o escribe cancelar): ")
+        if entrada_y.lower() == "cancelar":
+            print("[!] Actualización cancelada.")
+            return
+        nueva_y = int(entrada_y)
+
+        entrada_z = input("Nueva Z (o escribe cancelar): ")
+        if entrada_z.lower() == "cancelar":
+            print("[!] Actualización cancelada.")
+            return
+        nueva_z = int(entrada_z)
+
+        # Modificamos únicamente cuando todas las coordenadas son válidas.
         w = waypoints[opcion - 1]
         w["x"] = nueva_x
         w["y"] = nueva_y

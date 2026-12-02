@@ -57,9 +57,9 @@
     },
     {
         "nombre": "mina_cuarzo",
-        "x": 260,
-        "y": 54,
-        "z": -150,
+        "x": 15,
+        "y": 0,
+        "z": 20,
         "dimension": "Nether"
     },
     {
