@@ -225,26 +225,60 @@ def opcion_min_heap(heap_seguridad, rutas_json, ruta_json):
     print("a) Registrar ruta")
     print("b) Extraer ruta más segura")
     print("c) Consultar ruta más segura")
+    print("d) Salir")
 
-    accion = input("Elige una acción (a/b/c): ").strip().lower()
+    accion = input("Elige una acción (a/b/c/d): ").strip().lower()
 
-    if accion == "a":
-        nombre = input("Nombre de la ruta: ").strip()
+    # Opción para salir del asistente.
+    if accion == "d":
+        print("[INFO] Regresando al menú principal...")
+        return
+
+    # Registrar una nueva ruta.
+    elif accion == "a":
+        nombre = input("Nombre de la ruta (o 'cancelar' para salir): ").strip()
+
+        if nombre.lower() == "cancelar":
+            print("[INFO] Registro cancelado.")
+            return
 
         if not nombre or any(r["nombre_ruta"] == nombre for r in rutas_json):
             print("[!] Nombre vacío o ruta ya existente.")
             return
 
+        distancia_texto = input(
+            "Distancia en bloques (o 'cancelar' para salir): "
+        ).strip()
+
+        if distancia_texto.lower() == "cancelar":
+            print("[INFO] Registro cancelado.")
+            return
+
         try:
-            distancia = int(input("Distancia en bloques: "))
+            distancia = int(distancia_texto)
+
             if distancia <= 0:
                 print("[!] La distancia debe ser mayor que cero.")
                 return
+
         except ValueError:
             print("[!] Ingresa un número válido.")
             return
 
-        riesgos = [r.strip() for r in input("Riesgos separados por coma: ").split(",") if r.strip()]
+        riesgos_texto = input(
+            "Riesgos separados por coma (o 'cancelar' para salir): "
+        ).strip()
+
+        if riesgos_texto.lower() == "cancelar":
+            print("[INFO] Registro cancelado.")
+            return
+
+        riesgos = [
+            r.strip()
+            for r in riesgos_texto.split(",")
+            if r.strip()
+        ]
+
         peligro = calcular_peligro(riesgos)
 
         rutas_json.append({
@@ -255,8 +289,10 @@ def opcion_min_heap(heap_seguridad, rutas_json, ruta_json):
 
         guardar_json_lista(ruta_json, rutas_json)
         heap_seguridad.registrar_ruta(nombre, peligro, distancia)
+
         print(f"[OK] Ruta '{nombre}' guardada. Peligro: {peligro}.")
 
+    # Extraer la ruta más segura.
     elif accion == "b":
         ruta = heap_seguridad.extraer_ruta_mas_segura()
 
@@ -265,20 +301,31 @@ def opcion_min_heap(heap_seguridad, rutas_json, ruta_json):
             return
 
         peligro, nombre, distancia = ruta
-        rutas_json[:] = [r for r in rutas_json if r["nombre_ruta"] != nombre]
+
+        rutas_json[:] = [
+            r for r in rutas_json
+            if r["nombre_ruta"] != nombre
+        ]
+
         guardar_json_lista(ruta_json, rutas_json)
+
         print(f"[OK] Ruta '{nombre}' extraída y eliminada del JSON.")
 
+    # Consultar la ruta más segura.
     elif accion == "c":
         ruta = heap_seguridad.ver_ruta_mas_segura()
 
         if ruta:
-            print(f"[INFO] Ruta más segura: {ruta[1]} | Peligro: {ruta[0]}")
+            print(
+                f"[INFO] Ruta más segura: {ruta[1]} "
+                f"| Peligro: {ruta[0]}"
+            )
         else:
             print("[!] No hay rutas registradas.")
 
     else:
         print("[!] Acción no válida.")
+
 
 
 def opcion_cola_trafico(cola: ColaTraficoTunel, ruta_json: str) -> None:
@@ -289,11 +336,24 @@ def opcion_cola_trafico(cola: ColaTraficoTunel, ruta_json: str) -> None:
     print("b) Ver quién está al frente (frente)")
     print("c) Despachar siguiente turno (dequeue)")
     print("d) Mostrar toda la cola")
+    print("e) Salir")
 
-    accion = input("Elige una acción (a/b/c/d): ").strip().lower()
+    accion = input("Elige una acción (a/b/c/d/e): ").strip().lower()
 
-    if accion == "a":
-        solicitud = input("Nombre del jugador o vagoneta: ").strip()
+    # Salir del control de tráfico.
+    if accion == "e":
+        print("[INFO] Regresando al menú principal...")
+        return
+
+    # Agregar solicitud a la cola.
+    elif accion == "a":
+        solicitud = input(
+            "Nombre del jugador o vagoneta (o 'cancelar' para salir): "
+        ).strip()
+
+        if solicitud.lower() == "cancelar":
+            print("[INFO] Registro cancelado.")
+            return
 
         if not solicitud:
             print("[!] Debes ingresar un nombre válido.")
@@ -301,12 +361,19 @@ def opcion_cola_trafico(cola: ColaTraficoTunel, ruta_json: str) -> None:
 
         cola.enqueue(solicitud)
         cola.guardar_en_json(ruta_json)
+
         print(f"[OK] '{solicitud}' entró al final de la cola.")
 
+    # Consultar quién está al frente.
     elif accion == "b":
         primero = cola.frente()
-        print(f"[INFO] Al frente de la cola: {primero}" if primero else "[INFO] La cola está vacía.")
 
+        if primero:
+            print(f"[INFO] Al frente de la cola: {primero}")
+        else:
+            print("[INFO] La cola está vacía.")
+
+    # Despachar siguiente turno.
     elif accion == "c":
         despachado = cola.dequeue()
 
@@ -316,13 +383,17 @@ def opcion_cola_trafico(cola: ColaTraficoTunel, ruta_json: str) -> None:
         else:
             print("[INFO] No hay turnos pendientes para despachar.")
 
+    # Mostrar toda la cola.
     elif accion == "d":
         elementos = cola.obtener_todos()
 
         if not elementos:
             print("[INFO] Cola vacía.")
         else:
-            print("[INFO] Orden de espera (Frente -> Final): " + " -> ".join(elementos))
+            print(
+                "[INFO] Orden de espera (Frente -> Final): "
+                + " -> ".join(elementos)
+            )
 
     else:
         print("[!] Acción no válida.")

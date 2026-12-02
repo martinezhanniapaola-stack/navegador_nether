@@ -18,11 +18,14 @@ def quicksort_diccionarios(elementos: list[dict], clave: str) -> list[dict]:
     """
     if len(elementos) <= 1:
         return elementos[:]
-
+#el pivote se usa como referencia para dividir la lista
     pivote = elementos[len(elementos) // 2][clave]
 
     # Si 'clave' es texto (como 'nombre'), normalizamos a minúsculas para ordenar alfabéticamente sin fallos.
+    #comprueba el tipo de dato de una variable el isistance
     if isinstance(pivote, str):
+       #normalizar el texto
+        #lower convierte texto a minusculas y el strip elimina los espacios
         pivote_cmp = pivote.strip().lower()
         menores = [e for e in elementos if str(e[clave]).strip().lower() < pivote_cmp]
         iguales = [e for e in elementos if str(e[clave]).strip().lower() == pivote_cmp]
@@ -32,14 +35,14 @@ def quicksort_diccionarios(elementos: list[dict], clave: str) -> list[dict]:
         menores = [e for e in elementos if e[clave] < pivote]
         iguales = [e for e in elementos if e[clave] == pivote]
         mayores = [e for e in elementos if e[clave] > pivote]
-
+#ordena los valores 
     return (
         quicksort_diccionarios(menores, clave)
         + iguales
         + quicksort_diccionarios(mayores, clave)
     )
 
-
+#sirve para encontrar algo por su nombre sin tener que buscar la lista
 def busqueda_binaria_waypoint(waypoints_ordenados: list[dict], nombre_objetivo: str) -> dict | None:
     """
     Busca un waypoint por 'nombre' sobre una lista YA ORDENADA alfabéticamente.
@@ -55,8 +58,9 @@ def busqueda_binaria_waypoint(waypoints_ordenados: list[dict], nombre_objetivo: 
     izquierda = 0
     derecha = len(waypoints_ordenados) - 1
     objetivo = nombre_objetivo.strip().lower()
-
+     #ciclo de busqueda
     while izquierda <= derecha:
+        #calcular la posicion que esta en el rango actual
         medio = (izquierda + derecha) // 2
         actual = waypoints_ordenados[medio]["nombre"].strip().lower()
 
@@ -70,7 +74,7 @@ def busqueda_binaria_waypoint(waypoints_ordenados: list[dict], nombre_objetivo: 
     return None
 
 
-
+#Esta función sirve para convertir las coordenadas de un waypoint entre el Nether y el Overworld.
 def calcular_equivalente_dimension(waypoint):
     x = waypoint["x"]
     y = waypoint["y"]
@@ -101,7 +105,7 @@ def calcular_equivalente_dimension(waypoint):
             "z": z
         }
 
-
+#with Administra la apertura y cierre del archivo.
 def cargar_json_lista(ruta_archivo: str) -> list[dict]:
     """Lee un archivo JSON que contiene una lista de diccionarios."""
     with open(ruta_archivo, "r", encoding="utf-8") as archivo:

@@ -92,9 +92,9 @@
     },
     {
         "nombre": "sur_end_portal",
-        "x": 15,
+        "x": 30,
         "y": 120,
-        "z": 390,
+        "z": -20,
         "dimension": "Nether"
     },
     {

@@ -50,5 +50,13 @@
         "riesgos": [
             "lava"
         ]
+    },
+    {
+        "nombre_ruta": "0",
+        "distancia_bloques": 150,
+        "riesgos": [
+            "lava",
+            "caida"
+        ]
     }
 ]
